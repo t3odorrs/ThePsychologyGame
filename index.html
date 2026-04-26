@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Psychology: The Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#080818;
+  --surface:#10102a;
+  --surface2:#181838;
+  --surface3:#201848;
+  --accent:#7c3aed;
+  --accent2:#a855f7;
+  --accent3:#c084fc;
+  --gold:#fbbf24;
+  --gold2:#f59e0b;
+  --green:#10b981;
+  --green2:#059669;
+  --red:#ef4444;
+  --blue:#3b82f6;
+  --pink:#ec4899;
+  --text:#f0e6ff;
+  --muted:#8b7aa8;
+  --muted2:#6b5a88;
+  --border:#2a1a5a;
+  --XP-MAX:550;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--text);}
+
+/* ===== STARS ===== */
+#stars-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;border-radius:50%;background:white;animation:twinkle var(--d,3s) ease-in-out infinite alternate;}
+.star.big{background:radial-gradient(circle,#fff 0%,rgba(168,85,247,0.4) 70%,transparent 100%);}
+@keyframes twinkle{0%{opacity:.08;}100%{opacity:.9;}}
+
+/* ===== NEBULA ===== */
+#nebula{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.nebula-blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.07;}
+
+/* ===== SCANLINES ===== */
+#scanlines{position:fixed;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);}
+
+/* ===== APP SHELL ===== */
+#app{width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;position:relative;z-index:2;}
+
+/* ===== HEADER / XP BAR ===== */
+#header{position:relative;z-index:20;padding:10px 14px 8px;background:linear-gradient(180deg,rgba(8,8,24,.98) 70%,transparent);flex-shrink:0;}
+.xp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.xp-title{font-family:'Press Start 2P',monospace;font-size:6px;color:var(--gold);letter-spacing:1px;}
+.xp-val{font-family:'Press Start 2P',monospace;font-size:6px;color:var(--gold);}
+.slide-counter{font-family:'Press Start 2P',monospace;font-size:5px;color:var(--muted);margin-left:auto;margin-right:8px;}
+.xp-bar-bg{height:14px;background:#0d0d2a;border-radius:7px;border:1px solid #2a1a5a;overflow:visible;position:relative;}
+.xp-bar-track{position:absolute;inset:2px;border-radius:5px;overflow:hidden;}
+.xp-bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,#4c1d95,var(--accent),var(--accent2),var(--gold));transition:width .9s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden;}
+.xp-bar-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.35) 50%,transparent 100%);animation:shimmer 2s linear infinite;}
+.xp-bar-fill::before{content:'';position:absolute;top:1px;left:0;right:0;height:4px;background:rgba(255,255,255,.5);border-radius:3px;}
+@keyframes shimmer{0%{transform:translateX(-150%);}100%{transform:translateX(250%);}}
+.xp-glow{position:absolute;top:-3px;right:-1px;height:20px;width:20px;background:var(--gold);border-radius:50%;filter:blur(6px);opacity:.0;transition:opacity .3s;}
+.xp-bar-fill.boosting .xp-glow{opacity:.6;}
+
+/* ===== XP POPUP ===== */
+.xp-popup{position:fixed;top:68px;right:14px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1000;font-family:'Press Start 2P',monospace;font-size:7px;padding:7px 11px;border-radius:10px;z-index:200;animation:popXP 2.8s forwards;pointer-events:none;box-shadow:0 4px 20px rgba(251,191,36,.5);}
+@keyframes popXP{
+  0%{opacity:0;transform:translateY(12px) scale(.7);}
+  12%{opacity:1;transform:translateY(-2px) scale(1.15);}
+  20%{transform:translateY(0) scale(1);}
+  75%{opacity:1;transform:translateY(-18px);}
+  100%{opacity:0;transform:translateY(-28px);}
+}
+
+/* ===== SLIDES CONTAINER ===== */
+#slides{flex:1;position:relative;overflow:hidden;}
+.slide{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:12px 14px 20px;display:flex;flex-direction:column;align-items:center;}
+.slide{opacity:0;transform:translateX(110%) scale(.96);transition:opacity .45s cubic-bezier(.34,1.1,.64,1),transform .45s cubic-bezier(.34,1.1,.64,1);pointer-events:none;}
+.slide.active{opacity:1;transform:none;pointer-events:all;}
+.slide.exit-left{opacity:0;transform:translateX(-80%) scale(.96);transition:opacity .35s ease,transform .35s ease;}
+
+/* ===== SCROLL BAR ===== */
+.slide::-webkit-scrollbar{width:3px;}
+.slide::-webkit-scrollbar-track{background:transparent;}
+.slide::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px;}
+
+/* ===== NEXT BUTTON ===== */
+#next-btn-area{position:relative;z-index:20;padding:8px 14px 12px;flex-shrink:0;background:linear-gradient(0deg,rgba(8,8,24,.98) 60%,transparent);}
+.next-button{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:14px;color:#fff;font-family:'Press Start 2P',monospace;font-size:8px;padding:14px 20px;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 20px rgba(124,58,237,.5),0 0 0 1px rgba(168,85,247,.3);letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.next-button:active{transform:scale(.97);box-shadow:0 2px 8px rgba(124,58,237,.3);}
+.next-button::after{content:'▶';font-size:8px;}
+.btn-ripple{position:relative;overflow:hidden;}
+.btn-ripple::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--rx,50%) var(--ry,50%),rgba(255,255,255,.25) 0%,transparent 70%);opacity:0;transition:opacity .3s;}
+.btn-ripple:active::before{opacity:1;}
+
+/* ===== CARDS ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;width:100%;max-width:400px;margin-bottom:10px;}
+.card.glow-purple{box-shadow:0 0 24px rgba(124,58,237,.2),inset 0 1px 0 rgba(168,85,247,.1);}
+.card.glow-gold{box-shadow:0 0 24px rgba(251,191,36,.15),inset 0 1px 0 rgba(251,191,36,.1);border-color:#3a2a00;}
+.card.glow-green{box-shadow:0 0 24px rgba(16,185,129,.15);border-color:#0a3a2a;}
+.card.glow-red{box-shadow:0 0 24px rgba(239,68,68,.15);border-color:#3a0a0a;}
+
+/* ===== TYPOGRAPHY ===== */
+.pixel-label{font-family:'Press Start 2P',monospace;font-size:6px;color:var(--accent3);letter-spacing:.5px;margin-bottom:6px;line-height:1.8;}
+.pixel-title{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--text);line-height:1.6;margin-bottom:6px;}
+.pixel-title.gold{color:var(--gold);text-shadow:0 0 12px rgba(251,191,36,.4);}
+.pixel-title.purple{color:var(--accent2);}
+.body-text{font-size:13px;color:var(--text);line-height:1.55;}
+.muted-text{font-size:12px;color:var(--muted);line-height:1.5;}
+
+/* ===== LEVEL BADGE ===== */
+.level-badge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Press Start 2P',monospace;font-size:6px;padding:5px 10px;border-radius:20px;margin-bottom:10px;box-shadow:0 2px 12px rgba(124,58,237,.4);}
+
+/* ===== INFO ROW ===== */
+.info-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid rgba(42,26,90,.7);}
+.info-row:last-child{border-bottom:none;}
+.info-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.info-text{font-size:13px;color:var(--text);line-height:1.45;}
+.info-text strong{color:var(--accent3);font-weight:700;}
+
+/* ===== FUN FACT ===== */
+.fun-fact-box{background:linear-gradient(135deg,#1a0d3a,#0d1530);border:1px solid rgba(124,58,237,.4);border-radius:12px;padding:10px 13px;width:100%;max-width:400px;margin-bottom:10px;position:relative;overflow:hidden;}
+.fun-fact-box::before{content:'💡';position:absolute;right:10px;top:8px;font-size:18px;opacity:.15;}
+.fun-fact-label{font-family:'Press Start 2P',monospace;font-size:5px;color:var(--gold);margin-bottom:5px;letter-spacing:1px;}
+.fun-fact-text{font-size:12px;color:var(--muted);line-height:1.6;}
+
+/* ===== MINI QUIZ ===== */
+.mini-quiz-card{background:var(--surface);border:1px solid rgba(168,85,247,.35);border-radius:14px;padding:13px;width:100%;max-width:400px;margin-bottom:10px;}
+.mini-quiz-label{font-family:'Press Start 2P',monospace;font-size:6px;color:var(--accent2);margin-bottom:8px;}
+.quiz-q{font-size:14px;font-weight:700;color:var(--text);margin-bottom:11px;line-height:1.4;}
+.quiz-opts{display:flex;flex-direction:column;gap:7px;}
+.quiz-opt{background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:11px 13px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;transition:border-color .15s,background .15s,transform .12s;text-align:left;width:100%;}
+.quiz-opt:active{transform:scale(.98);}
+.quiz-opt:not(:disabled):hover{border-color:var(--accent);background:var(--surface3);}
+.quiz-opt.correct{background:rgba(16,185,129,.12);border-color:var(--green);color:var(--green);animation:correctPop .35s ease;}
+.quiz-opt.wrong{background:rgba(239,68,68,.12);border-color:var(--red);color:var(--red);animation:wrongShake .4s ease;}
+.quiz-opt.dim{opacity:.45;pointer-events:none;}
+@keyframes correctPop{0%{transform:scale(1);}40%{transform:scale(1.04);}100%{transform:scale(1);}}
+@keyframes wrongShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}60%{transform:translateX(7px);}}
+.quiz-feedback{margin-top:9px;padding:9px 12px;border-radius:10px;font-family:'Press Start 2P',monospace;font-size:6.5px;text-align:center;line-height:1.9;display:none;}
+.quiz-feedback.show-win{display:block;background:rgba(16,185,129,.12);border:1px solid var(--green);color:var(--green);}
+.quiz-feedback.show-lose{display:block;background:rgba(239,68,68,.1);border:1px solid var(--red);color:var(--red);}
+
+/* ===== MAIN QUIZ SLIDE ===== */
+.main-quiz-wrap{width:100%;max-width:400px;}
+.main-quiz-header{text-align:center;margin-bottom:14px;}
+.lightning-anim{font-size:28px;animation:lightningFlash 1.5s ease-in-out infinite;}
+@keyframes lightningFlash{0%,100%{transform:scale(1);filter:brightness(1);}50%{transform:scale(1.15);filter:brightness(1.5) drop-shadow(0 0 8px #fbbf24);}}
+.main-quiz-card{background:linear-gradient(135deg,#1a0a3a,#0d1a40);border:2px solid var(--accent);border-radius:16px;padding:16px;}
+.xp-badge{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,rgba(251,191,36,.15),rgba(251,191,36,.05));border:1px solid rgba(251,191,36,.4);border-radius:20px;padding:5px 12px;font-family:'Press Start 2P',monospace;font-size:6px;color:var(--gold);margin-bottom:12px;}
+.countdown-track{height:5px;background:#1a1a3a;border-radius:3px;margin-top:10px;overflow:hidden;}
+.countdown-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:3px;transition:width linear;}
+
+/* ===== START SCREEN ===== */
+.start-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:75vh;text-align:center;padding:20px;}
+.brain-logo{font-size:52px;margin-bottom:10px;animation:brainFloat 3s ease-in-out infinite;}
+@keyframes brainFloat{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-10px) rotate(2deg);}}
+.game-logo-line1{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--muted);letter-spacing:2px;margin-bottom:4px;}
+.game-logo-line2{font-family:'Press Start 2P',monospace;font-size:14px;color:var(--accent2);text-shadow:0 0 20px rgba(168,85,247,.7),0 0 40px rgba(168,85,247,.3);line-height:1.5;margin-bottom:4px;animation:gameTitleGlow 2.5s ease-in-out infinite alternate;}
+.game-logo-line3{font-family:'Press Start 2P',monospace;font-size:14px;color:var(--text);text-shadow:0 0 15px rgba(240,230,255,.4);margin-bottom:16px;}
+@keyframes gameTitleGlow{0%{text-shadow:0 0 10px rgba(168,85,247,.4),0 0 20px rgba(168,85,247,.2);}100%{text-shadow:0 0 25px rgba(168,85,247,.9),0 0 50px rgba(168,85,247,.5),0 0 80px rgba(124,58,237,.3);}}
+.start-sub{font-size:12px;color:var(--muted);line-height:1.7;max-width:300px;margin-bottom:18px;}
+.blink-text{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--gold);animation:blink 1s step-end infinite;margin:12px 0;}
+@keyframes blink{50%{opacity:0;}}
+.player-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px;}
+.player-tag{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:10px;color:var(--muted);}
+.pixel-divider{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);margin:14px 0;opacity:.4;}
+
+/* ===== BOSS FIGHT ===== */
+.boss-wrap{width:100%;max-width:400px;}
+.boss-header{text-align:center;margin-bottom:14px;}
+.skull-anim{font-size:30px;animation:skullShake 0.8s ease-in-out infinite;}
+@keyframes skullShake{0%,100%{transform:rotate(-5deg);}50%{transform:rotate(5deg);}}
+.boss-title{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--red);text-shadow:0 0 15px rgba(239,68,68,.6);line-height:1.5;animation:redGlow 1.5s ease-in-out infinite alternate;}
+@keyframes redGlow{0%{text-shadow:0 0 8px rgba(239,68,68,.4);}100%{text-shadow:0 0 20px rgba(239,68,68,.9),0 0 40px rgba(239,68,68,.3);}}
+.vs-badge{font-family:'Press Start 2P',monospace;font-size:11px;color:#fff;background:var(--red);padding:4px 12px;border-radius:6px;display:inline-block;margin:10px 0;box-shadow:0 0 14px rgba(239,68,68,.5);}
+.boss-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.boss-side{border-radius:12px;padding:12px;}
+.boss-nature{background:linear-gradient(135deg,rgba(16,185,129,.1),rgba(5,150,105,.05));border:1px solid rgba(16,185,129,.4);}
+.boss-nurture{background:linear-gradient(135deg,rgba(59,130,246,.1),rgba(37,99,235,.05));border:1px solid rgba(59,130,246,.4);}
+.boss-side-title{font-family:'Press Start 2P',monospace;font-size:6px;margin-bottom:8px;line-height:1.6;}
+.boss-nature .boss-side-title{color:var(--green);}
+.boss-nurture .boss-side-title{color:var(--blue);}
+.boss-point{font-size:10px;color:var(--muted);padding:2px 0;line-height:1.5;}
+.vote-section{width:100%;margin-top:2px;}
+.vote-q{font-family:'Press Start 2P',monospace;font-size:6px;color:var(--gold);text-align:center;margin-bottom:10px;line-height:1.8;}
+.vote-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.vote-btn{padding:12px 6px;border:none;border-radius:12px;font-family:'Press Start 2P',monospace;font-size:6px;cursor:pointer;transition:transform .15s,opacity .2s;line-height:1.8;}
+.vote-btn:active{transform:scale(.96);}
+.vote-nature-btn{background:linear-gradient(135deg,rgba(16,185,129,.2),rgba(5,150,105,.1));color:var(--green);border:1.5px solid var(--green);}
+.vote-nurture-btn{background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(37,99,235,.1));color:var(--blue);border:1.5px solid var(--blue);}
+.vote-result-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:10px;display:none;}
+.vote-result-card.show{display:block;}
+.vote-result-title{font-family:'Press Start 2P',monospace;font-size:6px;color:var(--gold);text-align:center;margin-bottom:10px;}
+.vote-bars-row{display:flex;gap:8px;align-items:flex-end;height:70px;}
+.vote-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.vote-bar-el{width:100%;border-radius:4px 4px 0 0;min-height:4px;transition:height .9s cubic-bezier(.34,1.2,.64,1);}
+.vb-nature{background:var(--green);}
+.vb-nurture{background:var(--blue);}
+.vote-bar-pct{font-family:'Press Start 2P',monospace;font-size:6px;}
+.vb-nature-pct{color:var(--green);}
+.vb-nurture-pct{color:var(--blue);}
+.vote-count-msg{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;}
+
+/* ===== GAME OVER ===== */
+.gameover-wrap{width:100%;max-width:400px;padding-bottom:20px;}
+.gameover-header{text-align:center;margin-bottom:16px;}
+.trophy-anim{font-size:40px;animation:trophyBounce 1.5s ease-in-out infinite;}
+@keyframes trophyBounce{0%,100%{transform:translateY(0) scale(1);}40%{transform:translateY(-10px) scale(1.08);}60%{transform:translateY(-6px) scale(1.04);}}
+.gameover-title{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gold);text-shadow:0 0 20px rgba(251,191,36,.6);line-height:1.5;animation:gameTitleGlow 2s ease-in-out infinite alternate;}
+.gameover-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+.final-xp-box{background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(245,158,11,.06));border:1px solid rgba(251,191,36,.4);border-radius:12px;padding:12px;text-align:center;margin-bottom:12px;}
+.final-xp-number{font-family:'Press Start 2P',monospace;font-size:14px;color:var(--gold);text-shadow:0 0 15px rgba(251,191,36,.5);}
+.final-xp-label{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* ===== DIPLOMA ===== */
+.diploma-outer{width:100%;background:linear-gradient(135deg,#140830,#0a1640,#140830);border:2px solid var(--gold);border-radius:22px;padding:3px;margin-bottom:12px;box-shadow:0 0 30px rgba(251,191,36,.2),0 0 60px rgba(124,58,237,.1);}
+.diploma-inner{background:linear-gradient(135deg,#1a0d3a,#0d1a40,#1a0d3a);border-radius:20px;border:1px solid rgba(251,191,36,.2);padding:20px 16px;text-align:center;position:relative;overflow:hidden;}
+.diploma-corner{position:absolute;font-size:14px;opacity:.5;}
+.diploma-corner.tl{top:8px;left:10px;}
+.diploma-corner.tr{top:8px;right:10px;}
+.diploma-corner.bl{bottom:8px;left:10px;}
+.diploma-corner.br{bottom:8px;right:10px;}
+.diploma-frame{position:absolute;inset:8px;border:1px solid rgba(251,191,36,.15);border-radius:14px;pointer-events:none;}
+.diploma-title-text{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--gold);margin-bottom:4px;text-shadow:0 0 10px rgba(251,191,36,.4);line-height:1.8;}
+.diploma-subtitle{font-size:11px;color:var(--muted);margin-bottom:14px;}
+.diploma-img-frame{width:100%;aspect-ratio:1/1;border-radius:14px;background:linear-gradient(135deg,#1a1a40,#280d50,#0d2050);border:1px solid rgba(124,58,237,.3);position:relative;overflow:hidden;margin-bottom:14px;}
+#diploma-canvas{width:100%;height:100%;border-radius:13px;display:block;}
+.diploma-congrats{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--accent2);margin-bottom:4px;animation:congratsAnim 2s ease-in-out infinite alternate;}
+@keyframes congratsAnim{0%{text-shadow:0 0 8px rgba(168,85,247,.3);}100%{text-shadow:0 0 20px rgba(168,85,247,.8),0 0 40px rgba(168,85,247,.3);}}
+.diploma-player-xp{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--gold);}
+.dl-button{width:100%;background:linear-gradient(135deg,var(--gold2),var(--gold));border:none;border-radius:12px;color:#1a1000;font-family:'Press Start 2P',monospace;font-size:7px;padding:13px;cursor:pointer;margin-top:10px;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 20px rgba(251,191,36,.4);letter-spacing:.3px;}
+.dl-button:active{transform:scale(.97);}
+
+/* ===== TIMELINE ===== */
+.timeline-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px;width:100%;}
+.tl-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(42,26,90,.5);}
+.tl-row:last-child{border-bottom:none;}
+.tl-icon{font-size:16px;flex-shrink:0;}
+.tl-name{font-size:13px;font-weight:700;color:var(--text);flex:1;}
+.tl-year{font-family:'Press Start 2P',monospace;font-size:5px;color:var(--accent3);flex-shrink:0;}
+
+/* ===== CONCLUSIONS ===== */
+.conclusion-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px;display:flex;align-items:flex-start;gap:10px;}
+.conclusion-num{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--gold);flex-shrink:0;line-height:1;}
+.conclusion-text{font-size:12px;color:var(--muted);line-height:1.5;}
+
+/* ===== MASLOW PYRAMID ===== */
+.maslow-pyr{display:flex;flex-direction:column;gap:3px;align-items:center;margin:8px 0;}
+.maslow-row{border-radius:6px;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font-size:11px;font-weight:700;transition:transform .2s;}
+.maslow-row:active{transform:scale(.98);}
+
+/* ===== COGNITIVE FLOW ===== */
+.cog-flow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:8px 0;}
+.cog-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;flex:0 0 60px;}
+.cog-icon{font-size:14px;}
+.cog-label{font-family:'Press Start 2P',monospace;font-size:4.5px;color:var(--muted);margin-top:3px;line-height:1.5;}
+.cog-arrow{color:var(--accent2);font-size:16px;flex-shrink:0;}
+
+/* ===== MODERN PSYCH GRID ===== */
+.modern-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}
+.mod-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px;text-align:center;}
+.mod-icon{font-size:20px;margin-bottom:5px;}
+.mod-title{font-family:'Press Start 2P',monospace;font-size:5.5px;color:var(--accent2);margin-bottom:5px;line-height:1.6;}
+.mod-desc{font-size:10px;color:var(--muted);line-height:1.4;}
+
+/* ===== CONFETTI ===== */
+.confetti{position:fixed;pointer-events:none;z-index:300;border-radius:2px;animation:confettiFall var(--cd) linear var(--cdelay) both;}
+@keyframes confettiFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+/* ===== PARTICLE BURST ===== */
+.particle{position:fixed;pointer-events:none;z-index:300;border-radius:50%;animation:particleBurst var(--pd,.6s) ease-out var(--pdelay,0s) both;}
+@keyframes particleBurst{0%{transform:translate(0,0) scale(1);opacity:1;}100%{transform:translate(var(--px,0),var(--py,0)) scale(0);opacity:0;}}
+</style>
+</head>
+<body>
+<div id="stars-bg"></div>
+<div id="nebula">
+  <div class="nebula-blob" style="width:300px;height:300px;background:radial-gradient(circle,#7c3aed,transparent);top:-50px;left:-80px;"></div>
+  <div class="nebula-blob" style="width:250px;height:250px;background:radial-gradient(circle,#1d4ed8,transparent);bottom:0;right:-60px;"></div>
+  <div class="nebula-blob" style="width:200px;height:200px;background:radial-gradient(circle,#db2777,transparent);top:40%;left:60%;"></div>
+</div>
+<div id="scanlines"></div>
+
+<div id="app">
+  <div id="header">
+    <div class="xp-row">
+      <span class="xp-title">⭐ XP</span>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <span class="xp-val" id="xp-val">0 / 550</span>
+    </div>
+    <div class="xp-bar-bg">
+      <div class="xp-bar-track">
+        <div class="xp-bar-fill" id="xp-fill" style="width:0%">
+          <div class="xp-glow" id="xp-glow"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="slides"></div>
+
+  <div id="next-btn-area" style="display:none">
+    <button class="next-button btn-ripple" id="next-btn" onclick="nextSlide()">CONTINUĂ</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA
+============================================================ */
+const SLIDES = [
+  // 0 — Start
+  { type: 'start' },
+
+  // 1 — Regulile
+  {
+    type: 'info',
+    levelLabel: 'TUTORIAL',
+    title: 'REGULILE JOCULUI',
+    titleIcon: '📋',
+    rows: [
+      { icon: '🗺️', html: '<strong>NIVEL = PERIOADĂ</strong> — Fiecare nivel reprezintă o epocă istorică din psihologie' },
+      { icon: '🧠', html: '<strong>TEORIE = ABILITATE</strong> — Fiecare teorie nouă = abilitate deblocată în inventar' },
+      { icon: '⭐', html: '<strong>QUIZ = XP</strong> — Răspuns corect = puncte de experiență câștigate' },
+      { icon: '💀', html: '<strong>BOSS FIGHT</strong> — La final: confruntare epică — Natură vs. Mediu!' }
+    ],
+    funFact: 'Psihologia este una dintre cele mai studiate discipline din lume — peste 1.5 milioane de studenți o studiază anual în universități!',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+25 XP)',
+      q: 'Ce reprezintă un "QUIZ" în jocul nostru?',
+      opts: ['O penalizare', 'Puncte de experiență (XP)', 'Un boss fight', 'O pauză'],
+      correct: 1, xp: 25
+    }
+  },
+
+  // 2 — Level 1 Filosofie
+  {
+    type: 'info',
+    levelLabel: '⚔ LEVEL 1',
+    title: 'RĂDĂCINI FILOSOFICE',
+    titleIcon: '🏛️',
+    subtitle: 'Înainte de 1879 — "Ce este mintea? Cum cunoaștem lumea?"',
+    rows: [
+      { icon: '🏛️', html: '<strong>PLATON</strong> — Mintea e separată de corp. Lumea ideilor există independent de materie. Cunoașterea vine din rațiune.' },
+      { icon: '🔬', html: '<strong>ARISTOTEL</strong> — Mintea = funcție a corpului. Sufletul nu poate exista fără corp. Cunoașterea vine din observare.' },
+      { icon: '📅', html: '<strong>Înainte de 1879</strong> — Psihologia nu exista ca știință separată de filosofie. Totul era speculație.' }
+    ],
+    funFact: 'Aristotel a scris primul tratat despre memorie și somn — "De Memoria" și "De Somno" — acum peste 2400 de ani! Psihologia are rădăcini antice.',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+30 XP)',
+      q: 'Cine credea că mintea este separată de corp?',
+      opts: ['Aristotel', 'Wilhelm Wundt', 'Platon 🏛️', 'Sigmund Freud'],
+      correct: 2, xp: 30
+    }
+  },
+
+  // 3 — Level 2 Nasterea
+  {
+    type: 'info',
+    levelLabel: '⚔ LEVEL 2',
+    title: 'NAȘTEREA PSIHOLOGIEI',
+    titleIcon: '🔭',
+    subtitle: '1879 — Momentul Zero',
+    rows: [
+      { icon: '🔭', html: '<strong>Wilhelm Wundt</strong> deschide primul laborator de psihologie din lume — Leipzig, Germania, 1879' },
+      { icon: '🪞', html: '<strong>Introspecția</strong> — Wundt cerea subiecților să-și descrie propriile experiențe mentale sistematic și controlat' },
+      { icon: '🧪', html: '<strong>Metoda Științifică</strong> — Experimente repetabile, măsurători, date. Psihologia capătă credibilitate academică.' }
+    ],
+    funFact: 'Wundt a publicat peste 53.000 de pagini de cercetare în viața sa — o productivitate uimitoare chiar și fără computere sau internet!',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+30 XP)',
+      q: 'Unde a deschis Wundt primul laborator de psihologie?',
+      opts: ['Berlin, Germania', 'Viena, Austria', 'Paris, Franța', 'Leipzig, Germania 🔭'],
+      correct: 3, xp: 30
+    }
+  },
+
+  // 4 — MAIN QUIZ 1
+  {
+    type: 'main-quiz',
+    q: 'Când a devenit psihologia oficial o știință?',
+    opts: ['1600', '1879', '1920', '1950'],
+    correct: 1, xp: 100,
+    explanation: 'Wilhelm Wundt a deschis primul laborator de psihologie experimentală în Leipzig în 1879!'
+  },
+
+  // 5 — Level 3 Psihanaliza
+  {
+    type: 'info',
+    levelLabel: '⚔ LEVEL 3',
+    title: 'PSIHANALIZA',
+    titleIcon: '🛋️',
+    subtitle: 'Începutul anilor 1900 — Sigmund Freud',
+    rows: [
+      { icon: '💡', html: '<strong>CONȘTIENT</strong> — Gânduri și percepții de care suntem conștienți în mod activ' },
+      { icon: '🌫️', html: '<strong>PRECONȘTIENT</strong> — Amintiri și cunoștințe stocate, accesibile cu efort' },
+      { icon: '🌑', html: '<strong>INCONȘTIENT</strong> — Dorințe reprimate, traume, frici din copilărie → motorul ascuns al comportamentului' },
+      { icon: '👶', html: '<strong>Copilăria</strong> formează personalitatea. Terapia prin conversație dezvăluie conflictele ascunse.' }
+    ],
+    funFact: 'Freud era dependent de cocaină și credea că era un medicament miraculos — a promovat-o chiar în articole medicale serioase!',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+30 XP)',
+      q: 'Ce reprezintă inconștientul la Freud?',
+      opts: ['Gânduri zilnice active', 'Visuri plăcute', 'Dorințe reprimate și traume 🌑', 'Memoria de lucru'],
+      correct: 2, xp: 30
+    }
+  },
+
+  // 6 — Level 4 Behaviorism
+  {
+    type: 'info',
+    levelLabel: '⚔ LEVEL 4',
+    title: 'BEHAVIORISMUL',
+    titleIcon: '⚡',
+    subtitle: '1910–1950 — Știința Comportamentului Observabil',
+    rows: [
+      { icon: '🧪', html: '<strong>Watson</strong> — "Psihologia trebuie să studieze DOAR comportamentul observabil. Mintea? Irelevantă."' },
+      { icon: '🔔', html: '<strong>Pavlov</strong> — Condiționarea clasică: câinii salivează la sunetul unui clopoțel — comportament prin asociere' },
+      { icon: '📦', html: '<strong>Skinner</strong> — Condiționarea operantă: recompensele și pedepsele modelează comportamentul viitor' }
+    ],
+    funFact: 'Pavlov era atât de dedicat experimentelor sale încât i-a acordat câinilor medalii de onoare oficiale la finalul vieții lor de laborator!',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+30 XP)',
+      q: 'Cine a descoperit condiționarea clasică cu câinii?',
+      opts: ['Watson', 'Skinner', 'Freud', 'Pavlov 🔔'],
+      correct: 3, xp: 30
+    }
+  },
+
+  // 7 — MAIN QUIZ 2
+  {
+    type: 'main-quiz',
+    q: 'Ce este condiționarea în psihologie?',
+    opts: ['Studiul emoțiilor', 'Învățare prin asociere', 'Un proces de memorie pură', 'Analiza viselor'],
+    correct: 1, xp: 100,
+    explanation: 'Condiționarea este învățarea prin asociere între stimuli și răspunsuri — Pavlov + Skinner!'
+  },
+
+  // 8 — Level 5 Umanism
+  {
+    type: 'info',
+    levelLabel: '⚔ LEVEL 5',
+    title: 'PSIHOLOGIA UMANISTĂ',
+    titleIcon: '🌟',
+    subtitle: 'Anii 1950 — A Treia Forță în Psihologie',
+    rows: [
+      { icon: '🌟', html: '<strong>Maslow</strong> — Piramida nevoilor: de la nevoi fizice de bază până la autorealizare' },
+      { icon: '❤️', html: '<strong>Carl Rogers</strong> — Terapia centrată pe client: empatie autentică și acceptare necondiționată' },
+      { icon: '🆓', html: '<strong>Liber arbitru</strong> — Spre deosebire de behaviorism, oamenii nu sunt doar stimuli → răspunsuri' }
+    ],
+    funFact: 'Maslow a studiat oameni excepționali reali — Einstein, Lincoln, Eleanor Roosevelt — pentru a înțelege ce înseamnă autorealizarea!',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+30 XP)',
+      q: 'Ce a creat Abraham Maslow?',
+      opts: ['Condiționarea operantă', 'Psihanaliza', 'Piramida nevoilor 🌟', 'Terapia cognitiv-comportamentală'],
+      correct: 2, xp: 30
+    }
+  },
+
+  // 9 — Level 6 Cognitivism
+  {
+    type: 'info',
+    levelLabel: '⚔ LEVEL 6',
+    title: 'REVOLUȚIA COGNITIVĂ',
+    titleIcon: '🖥️',
+    subtitle: 'Anii 1960 — Mintea ca Procesor de Informații',
+    rows: [
+      { icon: '🖥️', html: '<strong>Mintea = Computer</strong> — Input → Procesare → Output, exact ca un calculator, dar cu emoții și cofeină' },
+      { icon: '💭', html: '<strong>Procese studiate</strong> — Atenție, memorie, limbaj, rezolvare de probleme, raționament' },
+      { icon: '🔬', html: '<strong>Schimbare radicală</strong> — Mintea revine în centrul psihologiei, studiat riguros și științific' }
+    ],
+    funFact: 'Primele modele cognitive ale memoriei erau inspirate direct din arhitectura computerelor IBM din anii \'60 — psihologii și informaticienii lucrau mână în mână!',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+30 XP)',
+      q: 'Cum era metaforizată mintea în revoluția cognitivă?',
+      opts: ['Un mușchi de antrenat', 'Un calculator 🖥️', 'O cameră fotografică', 'Un sistem hidraulic'],
+      correct: 1, xp: 30
+    }
+  },
+
+  // 10 — Level Final Modern
+  {
+    type: 'info',
+    levelLabel: '🏆 NIVELUL FINAL',
+    title: 'PSIHOLOGIA MODERNĂ',
+    titleIcon: '🧬',
+    subtitle: 'Perspectivele de Azi — Multiple, Complementare, Integrate',
+    rows: [
+      { icon: '🧬', html: '<strong>Biopsihologie</strong> — Creier, neuroni, hormoni, genetică. Comportamentul are baze biologice.' },
+      { icon: '👥', html: '<strong>Psihologie Socială</strong> — Cum ne influențează ceilalți? Conformism, persuasiune, dinamica grupurilor.' },
+      { icon: '💼', html: '<strong>Psihologie Aplicată</strong> — Terapie, marketing, sport, educație, organizații, UI/UX și mai mult.' }
+    ],
+    funFact: 'Instagram și TikTok au fost proiectate de psihologi pentru a exploata mecanismele dopaminergice ale creierului — scroll infinit = condiționare operantă!',
+    quiz: {
+      label: '⭐ MINI-QUIZ (+30 XP)',
+      q: 'Ce combină psihologia modernă?',
+      opts: ['Doar biologie', 'Doar mediu și cultură', 'Biologie + mediu + cogniție 🧬', 'Doar filosofie'],
+      correct: 2, xp: 30
+    }
+  },
+
+  // 11 — Boss Fight
+  { type: 'boss' },
+
+  // 12 — Game Over
+  { type: 'gameover' }
+];
+
+/* ============================================================
+   STATE
+============================================================ */
+let currentIdx = 0;
+let xp = 0;
+const MAX_XP = 435;
+const quizState = {}; // slideIdx -> 'correct'|'wrong'
+let natureVotes = 0, nurtureVotes = 0, totalVotes = 0;
+
+/* ============================================================
+   STARS
+============================================================ */
+function createStars() {
+  const c = document.getElementById('stars-bg');
+  for (let i = 0; i < 50; i++) {
+    const s = document.createElement('div');
+    s.className = 'star' + (Math.random() > 0.85 ? ' big' : '');
+    const sz = Math.random() * 2.5 + 0.8;
+    s.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*4+2).toFixed(1)}s;`;
+    c.appendChild(s);
+  }
+}
+
+/* ============================================================
+   XP
+============================================================ */
+function gainXP(amount) {
+  const prev = xp;
+  xp = Math.min(xp + amount, MAX_XP);
+  animateXPBar(prev, xp);
+  showXPPopup('+' + amount + ' XP!');
+  spawnParticleBurst();
+}
+
+function animateXPBar(from, to) {
+  const fill = document.getElementById('xp-fill');
+  const glow = document.getElementById('xp-glow');
+  const pct = (to / MAX_XP * 100).toFixed(2);
+  fill.style.width = pct + '%';
+  fill.classList.add('boosting');
+  document.getElementById('xp-val').textContent = to + ' / ' + MAX_XP;
+  setTimeout(() => fill.classList.remove('boosting'), 1000);
+}
+
+function showXPPopup(msg) {
+  const p = document.createElement('div');
+  p.className = 'xp-popup';
+  p.textContent = msg;
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 3000);
+}
+
+function spawnParticleBurst() {
+  const colors = ['#fbbf24', '#a855f7', '#10b981', '#3b82f6', '#ec4899', '#f97316'];
+  const cx = window.innerWidth / 2, cy = 55;
+  for (let i = 0; i < 10; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 40 + Math.random() * 60;
+    p.style.cssText = `left:${cx}px;top:${cy}px;width:6px;height:6px;background:${colors[~~(Math.random()*colors.length)]};--px:${Math.cos(angle)*dist}px;--py:${Math.sin(angle)*dist}px;--pd:${(.4+Math.random()*.4).toFixed(2)}s;--pdelay:${(Math.random()*.15).toFixed(2)}s;`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1200);
+  }
+}
+
+/* ============================================================
+   CONFETTI
+============================================================ */
+function spawnConfetti(count = 30) {
+  const colors = ['#fbbf24','#a855f7','#10b981','#3b82f6','#ef4444','#ec4899','#f97316','#06b6d4'];
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.cssText = `left:${Math.random()*100}%;top:0;width:${6+Math.random()*6}px;height:${6+Math.random()*6}px;background:${colors[~~(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'2px'};--cd:${(1.5+Math.random()*2).toFixed(1)}s;--cdelay:${(Math.random()*1.5).toFixed(2)}s;`;
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+function nextSlide() {
+  if (currentIdx >= SLIDES.length - 1) return;
+  transitionTo(currentIdx + 1);
+}
+
+function transitionTo(idx) {
+  const container = document.getElementById('slides');
+  const oldSlide = container.querySelector('.slide.active');
+  if (oldSlide) oldSlide.classList.add('exit-left');
+
+  currentIdx = idx;
+  const newSlide = document.createElement('div');
+  newSlide.className = 'slide';
+  newSlide.innerHTML = buildSlide(SLIDES[idx], idx);
+  container.appendChild(newSlide);
+  requestAnimationFrame(() => requestAnimationFrame(() => newSlide.classList.add('active')));
+
+  if (oldSlide) setTimeout(() => oldSlide.remove(), 600);
+
+  document.getElementById('slide-counter').textContent = (idx + 1) + ' / ' + SLIDES.length;
+  updateNextBtn(idx);
+
+  if (idx === SLIDES.length - 1) {
+    setTimeout(() => {
+      spawnConfetti(40);
+      renderDiploma();
+    }, 400);
+  }
+}
+
+function updateNextBtn(idx) {
+  const area = document.getElementById('next-btn-area');
+  const s = SLIDES[idx];
+  if (s.type === 'main-quiz') {
+    area.style.display = 'none';
+  } else if (idx === SLIDES.length - 1) {
+    area.style.display = 'none';
+  } else {
+    area.style.display = 'block';
+    document.getElementById('next-btn').textContent = 'CONTINUĂ ▶';
+    document.getElementById('next-btn').disabled = false;
+  }
+}
+
+/* ============================================================
+   BUILD SLIDE
+============================================================ */
+function buildSlide(s, idx) {
+  switch (s.type) {
+    case 'start': return buildStart();
+    case 'info': return buildInfo(s, idx);
+    case 'main-quiz': return buildMainQuiz(s, idx);
+    case 'boss': return buildBoss();
+    case 'gameover': return buildGameOver();
+  }
+  return '';
+}
+
+/* ---- START ---- */
+function buildStart() {
+  return `
+  <div class="start-wrap">
+    <div class="brain-logo">🧠</div>
+    <div class="game-logo-line1">PRESS START TO PLAY</div>
+    <div class="game-logo-line2">PSYCHOLOGY:</div>
+    <div class="game-logo-line3">THE GAME</div>
+    <div style="font-size:11px;color:var(--muted);font-style:italic;margin-bottom:12px;">"De la Filosofie la Știința Modernă a Minții"</div>
+    <div class="pixel-divider"></div>
+    <div class="blink-text">▶ APASĂ CONTINUĂ ◀</div>
+    <div class="start-sub">Colectează XP, răspunde la quizuri și devino expert în psihologie!</div>
+    <div class="player-tags">
+      <div class="player-tag">👾 Player: Pacientul</div>
+      <div class="player-tag">⭐ Max 435 XP</div>
+    </div>
+  </div>`;
+}
+
+/* ---- INFO ---- */
+function buildInfo(s, idx) {
+  const qDone = quizState[idx];
+  return `
+  <div style="width:100%;max-width:400px;display:flex;flex-direction:column;align-items:stretch;">
+    <div class="level-badge">⚔ ${s.levelLabel}</div>
+    <div class="card glow-purple" style="margin-bottom:10px;">
+      <div class="pixel-label">${s.titleIcon} ${s.title}</div>
+      ${s.subtitle ? `<div class="muted-text" style="margin-bottom:10px;font-style:italic;">${s.subtitle}</div>` : ''}
+      ${s.rows.map(r => `<div class="info-row"><div class="info-icon">${r.icon}</div><div class="info-text">${r.html}</div></div>`).join('')}
+    </div>
+
+    <div class="fun-fact-box">
+      <div class="fun-fact-label">💡 FUN FACT</div>
+      <div class="fun-fact-text">${s.funFact}</div>
+    </div>
+
+    ${s.quiz ? buildMiniQuiz(s.quiz, idx, qDone) : ''}
+  </div>`;
+}
+
+function buildMiniQuiz(q, slideIdx, done) {
+  return `
+  <div class="mini-quiz-card" id="mqcard_${slideIdx}">
+    <div class="mini-quiz-label">${q.label}</div>
+    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-opts" id="mqopts_${slideIdx}">
+      ${q.opts.map((o, i) => `
+        <button class="quiz-opt${done ? (i === q.correct ? ' correct' : ' dim') : ''}"
+          ${done ? 'disabled' : `onclick="answerMini(${slideIdx},${i})"`}
+        >${o}</button>`).join('')}
+    </div>
+    <div class="quiz-feedback ${done === 'correct' ? 'show-win' : done === 'wrong' ? 'show-lose' : ''}" id="mqfb_${slideIdx}">
+      ${done === 'correct' ? '✅ CORECT! +' + q.xp + ' XP câștigat!' : done === 'wrong' ? '❌ Greșit! Mai încearcă data viitoare.' : ''}
+    </div>
+  </div>`;
+}
+
+/* ---- MAIN QUIZ ---- */
+function buildMainQuiz(s, idx) {
+  const done = quizState[idx];
+  return `
+  <div class="main-quiz-wrap">
+    <div class="main-quiz-header">
+      <div class="lightning-anim">⚡</div>
+      <div class="pixel-title gold" style="margin-top:6px;">QUIZ TIME!</div>
+      <div class="muted-text">Răspunde corect pentru XP!</div>
+    </div>
+    <div class="main-quiz-card">
+      <div class="xp-badge">⭐ +${s.xp} XP pentru răspuns corect!</div>
+      <div class="quiz-q">${s.q}</div>
+      <div class="quiz-opts" id="mainqopts_${idx}">
+        ${s.opts.map((o, i) => `
+          <button class="quiz-opt${done ? (i === s.correct ? ' correct' : ' dim') : ''}"
+            ${done ? 'disabled' : `onclick="answerMain(${idx},${i})"`}
+          >${o}</button>`).join('')}
+      </div>
+      <div class="quiz-feedback ${done === 'correct' ? 'show-win' : done === 'wrong' ? 'show-lose' : ''}" id="mainfb_${idx}">
+        ${done === 'correct' ? '🏆 EXCELENT! +' + s.xp + ' XP! ' + (s.explanation || '') : done === 'wrong' ? '😔 Greșit. ' + (s.explanation || '') + ' Continuăm...' : ''}
+      </div>
+      <div class="countdown-track" id="cdtrack_${idx}" style="${done ? 'display:block' : 'display:none'}">
+        <div class="countdown-fill" id="cdfill_${idx}" style="width:${done ? '0%' : '100%'};"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---- BOSS FIGHT ---- */
+function buildBoss() {
+  return `
+  <div class="boss-wrap">
+    <div class="boss-header">
+      <div class="skull-anim">💀</div>
+      <div class="boss-title">BOSS FIGHT!</div>
+      <div class="muted-text" style="margin-top:6px;">MAREA DEZBATERE</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">Ce modelează comportamentul uman mai puternic?</div>
+    </div>
+
+    <div class="boss-grid">
+      <div class="boss-side boss-nature">
+        <div class="boss-side-title">🧬 NATURĂ</div>
+        <div class="boss-point">• Genetica & personalitate</div>
+        <div class="boss-point">• Creierul pre-programat</div>
+        <div class="boss-point">• Instincte înnăscute</div>
+        <div class="boss-point">• Studii pe gemeni</div>
+        <div class="boss-point">• Baze genetice mentale</div>
+      </div>
+      <div class="boss-side boss-nurture">
+        <div class="boss-side-title">🌱 MEDIU</div>
+        <div class="boss-point">• Experiențele formează</div>
+        <div class="boss-point">• Educație & cultură</div>
+        <div class="boss-point">• Obiceiuri învățate</div>
+        <div class="boss-point">• Trauma schimbă creierul</div>
+        <div class="boss-point">• Freud, Skinner, Vygotsky</div>
+      </div>
+    </div>
+
+    <div class="vote-section">
+      <div class="vote-q">🗳️ VOTUL TĂU — Cu cine ești de acord?</div>
+      <div class="vote-btns">
+        <button class="vote-btn vote-nature-btn" onclick="castVote('nature')">🧬 NATURĂ<br>(Biology)</button>
+        <button class="vote-btn vote-nurture-btn" onclick="castVote('nurture')">🌱 MEDIU<br>(Nurture)</button>
+      </div>
+      <div class="vote-result-card" id="vote-result">
+        <div class="vote-result-title">📊 REZULTATE VOT</div>
+        <div class="vote-bars-row">
+          <div class="vote-bar-col">
+            <div class="vote-bar-el vb-nature" id="vbn" style="height:4px;"></div>
+            <div class="vote-bar-pct vb-nature-pct" id="vbnpct">0%</div>
+            <div style="font-size:10px;color:var(--muted);">🧬 Natură</div>
+          </div>
+          <div class="vote-bar-col">
+            <div class="vote-bar-el vb-nurture" id="vbnu" style="height:4px;"></div>
+            <div class="vote-bar-pct vb-nurture-pct" id="vbnupct">0%</div>
+            <div style="font-size:10px;color:var(--muted);">🌱 Mediu</div>
+          </div>
+        </div>
+        <div class="vote-count-msg" id="vote-count-msg"></div>
+      </div>
+    </div>
+
+    <div class="fun-fact-box" style="margin-top:10px;">
+      <div class="fun-fact-label">💡 FUN FACT</div>
+      <div class="fun-fact-text">Studiile pe gemeni identici crescuți separat arată că ~50% din personalitate are baze genetice — restul depinde de mediu și experiențe!</div>
+    </div>
+  </div>`;
+}
+
+/* ---- GAME OVER ---- */
+function buildGameOver() {
+  return `
+  <div class="gameover-wrap">
+    <div class="gameover-header">
+      <div class="trophy-anim">🏆</div>
+      <div class="gameover-title">GAME OVER!</div>
+      <div class="gameover-sub">Felicitări! Ai completat Psychology: The Game</div>
+    </div>
+
+    <div class="final-xp-box" style="margin-bottom:12px;">
+      <div class="final-xp-number" id="final-xp-display">⭐ ${xp} XP</div>
+      <div class="final-xp-label">din ${MAX_XP} XP posibili — ${getRank(xp)}</div>
+    </div>
+
+    <div class="diploma-outer">
+      <div class="diploma-inner">
+        <div class="diploma-corner tl">✦</div>
+        <div class="diploma-corner tr">✦</div>
+        <div class="diploma-corner bl">✦</div>
+        <div class="diploma-corner br">✦</div>
+        <div class="diploma-frame"></div>
+        <div class="diploma-title-text">🏆 DIPLOMĂ DE PARTICIPARE</div>
+        <div class="diploma-subtitle">Psychology: The Game — 2025</div>
+        <div class="diploma-img-frame">
+          <canvas id="diploma-canvas" width="400" height="400"></canvas>
+        </div>
+        <div class="diploma-congrats">FELICITĂRI!</div>
+        <div class="diploma-player-xp" id="diploma-xp-show">⭐ ${xp} / ${MAX_XP} XP</div>
+        <button class="dl-button" onclick="downloadDiploma()">⬇ DESCARCĂ DIPLOMA</button>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div style="font-family:'Press Start 2P',monospace;font-size:6px;color:var(--accent2);margin-bottom:8px;text-align:center;">📅 CRONOLOGIA PSIHOLOGIEI</div>
+      <div class="timeline-card">
+        ${[['🏛️','Filosofie Antică','Antichitate'],['🔬','Nașterea Psihologiei','1879'],['🌑','Psihanaliza Freud','1900s'],['⚡','Behaviorism','1910s'],['🌱','Psihologie Umanistă','1950s'],['🖥️','Revoluție Cognitivă','1960s'],['🧬','Psihologie Modernă','Azi']]
+          .map(([ic,nm,yr]) => `<div class="tl-row"><div class="tl-icon">${ic}</div><div class="tl-name">${nm}</div><div class="tl-year">${yr}</div></div>`).join('')}
+      </div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+      <div style="font-family:'Press Start 2P',monospace;font-size:6px;color:var(--gold);margin-bottom:2px;">🔑 CONCLUZII CHEIE</div>
+      <div class="conclusion-card"><div class="conclusion-num">1</div><div class="conclusion-text">Psihologia a evoluat de la întrebări filosofice abstracte la știință experimentală riguroasă</div></div>
+      <div class="conclusion-card"><div class="conclusion-num">2</div><div class="conclusion-text">Nicio școală nu deține singură "adevărul" — fiecare perspectivă contribuie cu ceva esențial</div></div>
+      <div class="conclusion-card"><div class="conclusion-num">3</div><div class="conclusion-text">Psihologia modernă = integrare: biologie + experiențe + cultură + cogniție = omul complet</div></div>
+    </div>
+
+    <div style="text-align:center;margin-top:14px;font-size:11px;color:var(--muted);">🎮 Mulțumim că ați jucat! ·</div>
+  </div>`;
+}
+
+function getRank(xp) {
+  if (xp >= 500) return '🏆 PSIHOLOG MASTER!';
+  if (xp >= 380) return '⭐ Expert în Psihologie';
+  if (xp >= 200) return '📚 Student Dedicat';
+  return '🌱 Psiholog în Formare';
+}
+
+/* ============================================================
+   DIPLOMA CANVAS
+============================================================ */
+function renderDiploma() {
+  const canvas = document.getElementById('diploma-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 400, H = 400;
+  ctx.clearRect(0, 0, W, H);
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#1a0d3a');
+  grad.addColorStop(0.4, '#0d1540');
+  grad.addColorStop(0.8, '#1a0d3a');
+  grad.addColorStop(1, '#0a1030');
+  ctx.fillStyle = grad;
+  roundRect(ctx, 0, 0, W, H, 0);
+  ctx.fill();
+
+  // Outer gold border
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 4;
+  roundRect(ctx, 4, 4, W - 8, H - 8, 0);
+  ctx.stroke();
+
+  // Inner subtle border
+  ctx.strokeStyle = 'rgba(251,191,36,0.25)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 14, 14, W - 28, H - 28, 0);
+  ctx.stroke();
+
+  // Corner decorations
+  const corners = [[20,20],[W-20,20],[20,H-20],[W-20,H-20]];
+  corners.forEach(([cx,cy]) => {
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '16px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✦', cx, cy);
+  });
+
+  // Header bar
+  const hGrad = ctx.createLinearGradient(0, 30, W, 70);
+  hGrad.addColorStop(0, 'rgba(124,58,237,0.3)');
+  hGrad.addColorStop(0.5, 'rgba(168,85,247,0.4)');
+  hGrad.addColorStop(1, 'rgba(124,58,237,0.3)');
+  ctx.fillStyle = hGrad;
+  ctx.fillRect(30, 34, W - 60, 40);
+
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 14px "Rajdhani", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🏆 DIPLOMĂ DE PARTICIPARE', W / 2, 54);
+
+  // Subtitle
+  ctx.fillStyle = 'rgba(251,191,36,0.7)';
+  ctx.font = '12px "Rajdhani", sans-serif';
+  ctx.fillText('Psychology: The Game — ' + new Date().getFullYear(), W / 2, 82);
+
+  // Brain emoji (big)
+  ctx.font = '72px serif';
+  ctx.fillText('🧠', W / 2, 165);
+
+  // Decorative line
+  ctx.strokeStyle = 'rgba(168,85,247,0.5)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(50, 210);
+  ctx.lineTo(W - 50, 210);
+  ctx.stroke();
+
+  // Stars decoration
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '16px serif';
+  ['⭐','✨','⭐','✨','⭐'].forEach((s, i) => {
+    ctx.fillText(s, 60 + i * 72, 230);
+  });
+
+  // FELICITĂRI
+  const fGrad = ctx.createLinearGradient(0, 240, W, 270);
+  fGrad.addColorStop(0, '#a855f7');
+  fGrad.addColorStop(0.5, '#c084fc');
+  fGrad.addColorStop(1, '#a855f7');
+  ctx.fillStyle = fGrad;
+  ctx.font = 'bold 22px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('FELICITĂRI!', W / 2, 262);
+
+  // Description
+  ctx.fillStyle = 'rgba(240,230,255,0.8)';
+  ctx.font = '13px "Rajdhani", sans-serif';
+  ctx.fillText('Ai completat cu succes toate nivelurile', W / 2, 292);
+  ctx.fillText('de psihologie de la Antichitate până azi!', W / 2, 310);
+
+  // XP Score
+  const xpGrad = ctx.createLinearGradient(0, 325, W, 345);
+  xpGrad.addColorStop(0, '#f59e0b');
+  xpGrad.addColorStop(0.5, '#fbbf24');
+  xpGrad.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = xpGrad;
+  ctx.font = 'bold 16px "Press Start 2P", monospace';
+  ctx.fillText('⭐ ' + xp + ' / ' + MAX_XP + ' XP', W / 2, 338);
+
+  // Rank
+  ctx.fillStyle = 'rgba(192,132,252,0.9)';
+  ctx.font = 'bold 13px "Rajdhani", sans-serif';
+  ctx.fillText(getRank(xp), W / 2, 360);
+
+  // Date
+  ctx.fillStyle = 'rgba(139,122,168,0.7)';
+  ctx.font = '10px "Rajdhani", sans-serif';
+  ctx.fillText(new Date().toLocaleDateString('ro-RO', {day:'2-digit',month:'long',year:'numeric'}), W / 2, 382);
+
+  // Update DOM diploma xp
+  const el = document.getElementById('diploma-xp-show');
+  if (el) el.textContent = '⭐ ' + xp + ' / ' + MAX_XP + ' XP — ' + getRank(xp);
+  const el2 = document.getElementById('final-xp-display');
+  if (el2) el2.textContent = '⭐ ' + xp + ' XP';
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+function downloadDiploma() {
+  renderDiploma();
+  setTimeout(() => {
+    const canvas = document.getElementById('diploma-canvas');
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = 'diploma-psihologie-' + new Date().getFullYear() + '.png';
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+  }, 200);
+}
+
+/* ============================================================
+   QUIZ HANDLERS
+============================================================ */
+function answerMini(slideIdx, chosen) {
+  if (quizState[slideIdx]) return;
+  const s = SLIDES[slideIdx];
+  if (!s.quiz) return;
+  const correct = chosen === s.quiz.correct;
+  quizState[slideIdx] = correct ? 'correct' : 'wrong';
+
+  const opts = document.getElementById('mqopts_' + slideIdx);
+  if (opts) {
+    opts.querySelectorAll('.quiz-opt').forEach((btn, i) => {
+      btn.disabled = true;
+      if (i === s.quiz.correct) btn.classList.add('correct');
+      else btn.classList.add('dim');
+      if (i === chosen && !correct) btn.classList.add('wrong');
+    });
+  }
+  const fb = document.getElementById('mqfb_' + slideIdx);
+  if (fb) {
+    fb.className = 'quiz-feedback ' + (correct ? 'show-win' : 'show-lose');
+    fb.textContent = correct ? '✅ CORECT! +' + s.quiz.xp + ' XP câștigat!' : '❌ Greșit! Mai încearcă data viitoare.';
+  }
+  if (correct) gainXP(s.quiz.xp);
+}
+
+function answerMain(slideIdx, chosen) {
+  if (quizState[slideIdx]) return;
+  const s = SLIDES[slideIdx];
+  const correct = chosen === s.correct;
+  quizState[slideIdx] = correct ? 'correct' : 'wrong';
+
+  const opts = document.getElementById('mainqopts_' + slideIdx);
+  if (opts) {
+    opts.querySelectorAll('.quiz-opt').forEach((btn, i) => {
+      btn.disabled = true;
+      if (i === s.correct) btn.classList.add('correct');
+      else btn.classList.add('dim');
+      if (i === chosen && !correct) btn.classList.add('wrong');
+    });
+  }
+  const fb = document.getElementById('mainfb_' + slideIdx);
+  if (fb) {
+    fb.className = 'quiz-feedback ' + (correct ? 'show-win' : 'show-lose');
+    fb.textContent = correct
+      ? '🏆 EXCELENT! +' + s.xp + ' XP! ' + (s.explanation || '')
+      : '😔 Greșit. ' + (s.explanation || '') + ' Continuăm...';
+    fb.style.display = 'block';
+  }
+  if (correct) gainXP(s.xp);
+
+  // Show countdown
+  const track = document.getElementById('cdtrack_' + slideIdx);
+  const fill = document.getElementById('cdfill_' + slideIdx);
+  if (track && fill) {
+    track.style.display = 'block';
+    fill.style.width = '100%';
+    fill.style.transition = 'none';
+    requestAnimationFrame(() => {
+      fill.style.transition = 'width 5s linear';
+      fill.style.width = '0%';
+    });
+  }
+  setTimeout(() => nextSlide(), 5000);
+}
+
+function castVote(side) {
+  totalVotes++;
+  if (side === 'nature') natureVotes++;
+  else nurtureVotes++;
+
+  const nPct = Math.round(natureVotes / totalVotes * 100);
+  const nuPct = 100 - nPct;
+
+  const res = document.getElementById('vote-result');
+  if (res) {
+    res.classList.add('show');
+    document.getElementById('vbnpct').textContent = nPct + '%';
+    document.getElementById('vbnupct').textContent = nuPct + '%';
+    document.getElementById('vote-count-msg').textContent = totalVotes + ' vot' + (totalVotes === 1 ? '' : 'uri') + ' înregistrat' + (totalVotes === 1 ? '' : 'e') + ' în total';
+    setTimeout(() => {
+      const bn = document.getElementById('vbn');
+      const bnu = document.getElementById('vbnu');
+      if (bn) bn.style.height = Math.max(4, Math.round(nPct * 0.6)) + 'px';
+      if (bnu) bnu.style.height = Math.max(4, Math.round(nuPct * 0.6)) + 'px';
+    }, 50);
+  }
+  document.querySelectorAll('.vote-btn').forEach(b => {
+    b.style.opacity = '0.65';
+    b.style.pointerEvents = 'none';
+  });
+  // re-enable for multiple votes in a class setting
+  setTimeout(() => {
+    document.querySelectorAll('.vote-btn').forEach(b => {
+      b.style.opacity = '1';
+      b.style.pointerEvents = 'auto';
+    });
+  }, 1500);
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+function init() {
+  createStars();
+  const container = document.getElementById('slides');
+  const first = document.createElement('div');
+  first.className = 'slide active';
+  first.innerHTML = buildSlide(SLIDES[0], 0);
+  container.appendChild(first);
+  updateNextBtn(0);
+  document.getElementById('xp-val').textContent = '0 / ' + MAX_XP;
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
